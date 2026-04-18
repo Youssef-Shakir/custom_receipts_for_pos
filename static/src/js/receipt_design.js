@@ -13,8 +13,19 @@ patch(OrderReceipt.prototype, {
         this.pos = useState(useService("pos"));
     },
     get templateProps() {
-        // Use props.data which contains the exported receipt data
-        // This works for both current orders and reprints from TicketScreen
+        const currentOrder = this.pos.get_order();
+        // Use current order if available, otherwise fall back to props.data
+        if (currentOrder) {
+            const receipt = currentOrder.export_for_printing();
+            return {
+                data: this.props.data,
+                order: currentOrder,
+                receipt: receipt,
+                orderlines: this.props.data.orderlines,
+                paymentlines: receipt.paymentlines
+            };
+        }
+        // Fallback for reprints when no current order
         return {
             data: this.props.data,
             order: this.props.data,
