@@ -17,22 +17,49 @@ patch(OrderReceipt.prototype, {
         // Use current order if available, otherwise fall back to props.data
         if (currentOrder) {
             const receipt = currentOrder.export_for_printing();
+            const table = currentOrder.table_id || null;
             return {
                 data: this.props.data,
                 order: currentOrder,
                 receipt: receipt,
                 orderlines: this.props.data.orderlines,
-                paymentlines: receipt.paymentlines
+                paymentlines: receipt.paymentlines,
+                table: table,
+                captains: this.getCaptainsForTable(table),
             };
         }
         // Fallback for reprints when no current order
+        const table = this.props.data.table_id || null;
         return {
             data: this.props.data,
             order: this.props.data,
             receipt: this.props.data,
             orderlines: this.props.data.orderlines,
-            paymentlines: this.props.data.paymentlines
+            paymentlines: this.props.data.paymentlines,
+            table: table,
+            captains: this.getCaptainsForTable(table),
         };
+    },
+    getCaptainsForTable(table) {
+        if (!table || !this.pos.models["pos.order"]) {
+            return [];
+        }
+        const session = this.pos.session;
+        const names = new Set();
+        for (const order of this.pos.models["pos.order"].getAll()) {
+            if (!order.table_id || order.table_id.id !== table.id) {
+                continue;
+            }
+            if (session && (!order.session_id || order.session_id.id !== session.id)) {
+                continue;
+            }
+            const name = (order.employee_id && order.employee_id.name) ||
+                (order.user_id && order.user_id.name);
+            if (name) {
+                names.add(name);
+            }
+        }
+        return Array.from(names);
     },
     get templateComponent() {
         var mainRef = this;
