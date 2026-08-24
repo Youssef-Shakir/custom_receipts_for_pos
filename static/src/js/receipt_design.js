@@ -26,6 +26,7 @@ patch(OrderReceipt.prototype, {
                 paymentlines: receipt.paymentlines,
                 table: table,
                 captains: this.getCaptainsForTable(table),
+                cashierName: this.getCashierName(currentOrder, receipt),
             };
         }
         // Fallback for reprints when no current order
@@ -38,7 +39,20 @@ patch(OrderReceipt.prototype, {
             paymentlines: this.props.data.paymentlines,
             table: table,
             captains: this.getCaptainsForTable(table),
+            cashierName: this.getCashierName(this.props.data, this.props.data),
         };
+    },
+    getCashierName(order, receipt) {
+        if (order && order.employee_id && order.employee_id.name) {
+            return order.employee_id.name;
+        }
+        if (order && order.user_id && order.user_id.name) {
+            return order.user_id.name;
+        }
+        if (receipt && receipt.headerData && receipt.headerData.cashier) {
+            return receipt.headerData.cashier;
+        }
+        return "";
     },
     getCaptainsForTable(table) {
         if (!table || !this.pos.models["pos.order"]) {
