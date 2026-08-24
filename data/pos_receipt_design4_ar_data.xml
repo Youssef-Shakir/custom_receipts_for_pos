@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Design 4 (Arabic / RTL): same layout and logic as Design 4 (Compact),
+         with right-to-left direction and Arabic labels. -->
+    <record id="pos_receipt_design4_ar" model="pos.receipt">
+        <field name="name">Design 4 - Arabic (التصميم الرابع)</field>
+        <field name="design_receipt"><![CDATA[
+
+        <div class="pos-receipt" dir="rtl" style="text-align:right;">
+            <t t-if="env.services.pos.config.logo">
+                <img t-att-src="'data:image/png;base64,' + env.services.pos.config.logo"
+                     alt="Logo" class="pos-receipt-logo"/>
+            </t>
+            <div style="font-size:12px; text-align:center; line-height:1.3;">
+                <t t-esc="env.services.pos.company.name"/>
+                <t t-if="env.services.pos.company.phone">
+                     · <t t-esc="env.services.pos.company.phone"/>
+                </t>
+            </div>
+
+            <!-- الطاولة / الكاشير / الكباتن / رقم الطلب / التاريخ -->
+            <div style="font-size:12px; text-align:center; line-height:1.35; margin:4px 0;">
+                <t t-if="props.table">
+                    <div style="font-weight:700; font-size:14px;">
+                        <t t-esc="props.table.table_number || props.table.name"/>
+                        <t t-if="props.table.floor_id"> · <t t-esc="props.table.floor_id.name"/></t>
+                    </div>
+                </t>
+                <div>الكاشير: <t t-esc="props.cashierName"/></div>
+                <t t-if="props.captains and props.captains.length">
+                    <div>الكباتن: <t t-esc="props.captains.join('، ')"/></div>
+                </t>
+                <div>
+                    <t t-if="props.receipt.name"><t t-esc="props.receipt.name"/></t>
+                    <t t-else=""><t t-esc="props.order.name"/></t>
+                    &#160;·&#160;
+                    <t t-if="props.receipt.date"><t t-esc="props.receipt.date"/></t>
+                    <t t-else=""><t t-esc="props.order.validation_date"/></t>
+                </div>
+            </div>
+
+            <!-- عناصر الطلب -->
+            <div>
+                <table class='receipt-orderlines' style="font-size:14px; width:100%;">
+                    <colgroup>
+                        <col width='40%' />
+                        <col width='30%' />
+                        <col width='30%' />
+                    </colgroup>
+                    <tr style="border-bottom:1px solid #000;">
+                        <th style="text-align:right;">المنتج</th>
+                        <th style="text-align:left;">الكمية</th>
+                        <th style="text-align:left;">المبلغ</th>
+                    </tr>
+                    <t t-if="props.order and props.order.length and props.order and props.order.pos and props.order.pos.mainScreen and props.order.pos.mainScreen.props and props.order.pos.mainScreen.props.order and props.order.pos.mainScreen.props.order.orderlines and props.order.pos.mainScreen.props.order.orderlines.length">
+                        <t t-if="props.order.pos.mainScreen.props">
+                            <tr t-foreach="props.order.pos.mainScreen.props.order.orderlines" t-as="orderline" t-key="index_orderlines">
+                                <td style="padding-top:1%; padding-bottom:1%; text-align:right;">
+                                    <t t-esc="orderline.productName"/>
+                                    <t t-if="orderline.get_discount() > 0">
+                                        <div style="font-size:11px; font-style:italic; color:#808080;">
+                                            خصم <t t-esc="orderline.get_discount()"/>%
+                                        </div>
+                                    </t>
+                                    <t t-if="orderline.customerNote">
+                                        <div style="font-size:13px;" t-esc="orderline.customerNote"/>
+                                    </t>
+                                </td>
+                                <td style="text-align:left; font-size:13px;">
+                                    <t t-esc="orderline.get_quantity_str_with_unit()"/>
+                                </td>
+                                <td style="text-align:left; font-size:13px;">
+                                    <t t-esc="env.utils.formatCurrency(orderline.get_display_price())"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </t>
+                    <t t-else="">
+                        <t t-if="props.orderlines and props.orderlines.length">
+                            <tr t-foreach="props.orderlines" t-as="orderline" t-key="orderline_index">
+                                <td style="padding-top:1%; padding-bottom:1%; text-align:right;">
+                                    <t t-esc="orderline.productName"/>
+                                    <t t-if="orderline.discount > 0">
+                                        <div style="font-size:11px; font-style:italic; color:#808080;">
+                                            خصم <t t-esc="orderline.discount"/>%
+                                        </div>
+                                    </t>
+                                    <t t-if="orderline.customerNote">
+                                        <div style="font-size:13px;" t-esc="orderline.customerNote"/>
+                                    </t>
+                                </td>
+                                <td style="text-align:left; font-size:13px;">
+                                    <t t-esc="orderline.qty"/>
+                                </td>
+                                <td style="text-align:left; font-size:13px;">
+                                    <t t-esc="orderline.price"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </t>
+                </table>
+            </div>
+
+            <!-- الإجماليات -->
+            <div style="padding-top:4px;">
+                <t t-set='taxincluded' t-value='Math.abs(props.receipt.amount_total - props.receipt.total_with_tax) &lt;= 0.000001' />
+                <t t-if='!taxincluded'>
+                    <div style="font-weight:700; font-size:13px;">
+                        <span style="margin-right:40%;">المجموع الفرعي : </span>
+                        <span t-esc='env.utils.formatCurrency(props.data.total_without_tax)'
+                            class="pos-receipt-right-align"/>
+                    </div>
+                    <t t-if="props.data.tax_details">
+                        <t t-foreach='props.data.tax_details' t-as='tax' t-key="index_tax_details">
+                            <div style="font-weight:700; font-size:13px;">
+                                <span style="margin-right:40%;"><t t-esc='tax.tax.name' /></span>
+                                <span t-esc='env.utils.formatCurrency(tax.amount)'
+                                        class="pos-receipt-right-align"/>
+                            </div>
+                        </t>
+                    </t>
+                </t>
+                <div style="font-weight:700; font-size:14px;">
+                    <span style="margin-right:40%;">الإجمالي : </span>
+                    <span t-esc='env.utils.formatCurrency(props.data.amount_total)' class="pos-receipt-right-align"/>
+                </div>
+            </div>
+
+            <!-- طريقة الدفع -->
+            <div style="font-size:13px; padding-top:4px;">
+                <div style="font-weight:700; text-align:center;">الدفع</div>
+                <t t-foreach='props.paymentlines' t-as='line' t-key="index_paymentlines">
+                    <div>
+                        <span style="margin-right:40%;"><t t-esc='line.name' /></span>
+                        <span t-esc='env.utils.formatCurrency(line.amount)' class="pos-receipt-right-align"/>
+                    </div>
+                </t>
+            </div>
+            <t t-if="props.receipt.change">
+                <div class="receipt-change" style="font-size:13px;">
+                    <span style="margin-right:40%;">الباقي : </span>
+                    <span t-esc='env.utils.formatCurrency(props.receipt.change)' class="pos-receipt-right-align"/>
+                </div>
+            </t>
+
+            <t t-if='props.receipt.total_discount'>
+                <div style="font-size:13px; padding-top:4px;">
+                    <span style="margin-right:40%;">الخصومات : </span>
+                    <span t-esc='env.utils.formatCurrency(props.receipt.total_discount)' class="pos-receipt-right-align"/>
+                </div>
+            </t>
+
+            <div class='before-footer' />
+
+            <div class='after-footer' style="font-size:13px;">
+                <t t-foreach='props.paymentlines' t-as='line' t-key="index_payment">
+                    <t t-if='line.ticket'>
+                        <div class="pos-payment-terminal-receipt" dir="ltr">
+                            <t t-raw='line.ticket'/>
+                        </div>
+                    </t>
+                </t>
+            </div>
+
+            <!-- الشعار (عدّل النص أدناه) -->
+            <div style="font-size:13px; text-align:center; font-style:italic; margin-top:8px;">
+                اكتب شعارك هنا
+            </div>
+
+            <!-- الموقع الإلكتروني (عدّل النص أدناه) -->
+            <div style="font-size:12px; text-align:center; margin-top:2px;" dir="ltr">
+                www.yourwebsite.com
+            </div>
+        </div>]]></field>
+    </record>
+
+</odoo>

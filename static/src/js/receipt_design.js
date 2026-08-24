@@ -14,6 +14,7 @@ patch(OrderReceipt.prototype, {
     },
     get templateProps() {
         const currentOrder = this.pos.get_order();
+        const cashierName = this.pos.cashier?.name || this.pos.user?.name || "";
         // Use current order if available, otherwise fall back to props.data
         if (currentOrder) {
             const receipt = currentOrder.export_for_printing();
@@ -25,8 +26,8 @@ patch(OrderReceipt.prototype, {
                 orderlines: this.props.data.orderlines,
                 paymentlines: receipt.paymentlines,
                 table: table,
-                captains: this.getCaptainsForTable(table),
-                cashierName: this.getCashierName(currentOrder, receipt),
+                captains: this.getCaptains(currentOrder, null),
+                cashierName: cashierName,
             };
         }
         // Fallback for reprints when no current order
@@ -38,39 +39,29 @@ patch(OrderReceipt.prototype, {
             orderlines: this.props.data.orderlines,
             paymentlines: this.props.data.paymentlines,
             table: table,
-            captains: this.getCaptainsForTable(table),
-            cashierName: this.getCashierName(this.props.data, this.props.data),
+            captains: this.getCaptains(null, this.props.data.id),
+            cashierName: cashierName,
         };
     },
-    getCashierName(order, receipt) {
-        if (order && order.employee_id && order.employee_id.name) {
-            return order.employee_id.name;
-        }
-        if (order && order.user_id && order.user_id.name) {
-            return order.user_id.name;
-        }
-        if (receipt && receipt.headerData && receipt.headerData.cashier) {
-            return receipt.headerData.cashier;
-        }
-        return "";
-    },
-    getCaptainsForTable(table) {
-        if (!table || !this.pos.models["pos.order"]) {
-            return [];
-        }
-        const session = this.pos.session;
+    /**
+     * Every order line is stamped with `captain_name` when it's added
+     * (see captain_tracking.js), so this returns the distinct set of
+     * everyone who added at least one item to the order — regardless of
+     * who happens to be printing the receipt right now.
+     */
+    getCaptains(order, fallbackOrderId) {
         const names = new Set();
-        for (const order of this.pos.models["pos.order"].getAll()) {
-            if (!order.table_id || order.table_id.id !== table.id) {
-                continue;
+        if (order && order.lines) {
+            for (const line of order.lines) {
+                if (line.captain_name) {
+                    names.add(line.captain_name);
+                }
             }
-            if (session && (!order.session_id || order.session_id.id !== session.id)) {
-                continue;
-            }
-            const name = (order.employee_id && order.employee_id.name) ||
-                (order.user_id && order.user_id.name);
-            if (name) {
-                names.add(name);
+        } else if (fallbackOrderId && this.pos.models["pos.order.line"]) {
+            for (const line of this.pos.models["pos.order.line"].getAll()) {
+                if (line.order_id && line.order_id.id === fallbackOrderId && line.captain_name) {
+                    names.add(line.captain_name);
+                }
             }
         }
         return Array.from(names);

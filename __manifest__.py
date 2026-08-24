@@ -40,11 +40,14 @@
         'data/pos_receipt_design1_data.xml',
         'data/pos_receipt_design2_data.xml',
         'data/pos_receipt_design3_data.xml',
+        'data/pos_receipt_design4_data.xml',
+        'data/pos_receipt_design4_ar_data.xml',
         'views/pos_receipt_views.xml',
         'views/pos_config_views.xml'
     ],
     'assets': {
         'point_of_sale._assets_pos': [
+            'custom_receipts_for_pos/static/src/js/captain_tracking.js',
             'custom_receipts_for_pos/static/src/js/receipt_design.js',
             'custom_receipts_for_pos/static/src/xml/order_receipt.xml',
         ],
